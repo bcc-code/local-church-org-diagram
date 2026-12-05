@@ -27,7 +27,7 @@ This project contains a Vue.js frontend (TypeScript) and a Flask backend (Python
 
 The org diagram is a D3-based interactive diagram.
 
-Data on group hierarchy and group memberships is stored in Postgres (hosted on Supabase).
+Data on group hierarchy and group memberships is stored in Postgres (hosted on Simply.com): an event store with one stream per group, see [`backend_new/README.md`](./backend_new/README.md#groups-and-memberships). The Flask backend read the `groups` and `group_membership` tables on Supabase.
 
 Member data is pulled from [BCC Core API](https://developer.bcc.no/bcc-core-api/) and cached in-memory.
 

@@ -118,7 +118,9 @@ DEMO_MODE=1 uv run flask run
 
 Production (Azure Web App `org-diagram`, https://org.hkonline.dk) runs the .NET backend (`backend_new/`), not Flask:
 `.github/workflows/cd.yml` deploys it on every push to `main`. See the Deployment section of
-[`backend_new/README.md`](./backend_new/README.md#deployment).
+[`backend_new/README.md`](./backend_new/README.md#deployment). Its database is Postgres on Simply.com (see
+[Database](./backend_new/README.md#database)); the Supabase database described above is the Flask backend's and no
+longer used by production.
 
 ### Production Build (Flask, no longer deployed)
 
