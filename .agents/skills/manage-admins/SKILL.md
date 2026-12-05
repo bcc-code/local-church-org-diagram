@@ -28,7 +28,7 @@ dotnet run --project backend --no-launch-profile -- admins <search|list|add|remo
   export ...`) rather than pasting secrets into the chat:
   ```bash
   export ASPNETCORE_ENVIRONMENT=Production
-  export ConnectionStrings__Default="Host=aws-0-<region>.pooler.supabase.com;Port=5432;...;SSL Mode=Require"  # session pooler
+  export ConnectionStrings__Default="Host=pgsql1.simply.com;Port=5432;Database=bcc_dk_db_OrgDiagram;...;SSL Mode=VerifyFull"  # Simply.com
   export CoreApi__ClientId=... CoreApi__ClientSecret=...
   ```
   Say which environment you're about to change before every write.

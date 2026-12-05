@@ -127,15 +127,17 @@ dotnet run --project backend -- import-reset --yes   # deletes ALL Marten events
 - The commands don't start the app (no web server, no Wolverine) and, in Production, don't need `codegen write`.
 - The commands don't check for an earlier import: run each once, or `import-reset --yes` and start over.
 
-Against production (Supabase session pooler, port 5432):
+Production was imported while its database was on Supabase. The legacy tables weren't moved to Simply.com (see
+[Database](#database)), so an import into production needs them as `--source` (with the Supabase project restored):
 
 ```bash
 export ASPNETCORE_ENVIRONMENT=Production
-export ConnectionStrings__Default="Host=aws-0-<region>.pooler.supabase.com;Port=5432;Database=postgres;Username=postgres.<project-ref>;Password=...;SSL Mode=Require"
-dotnet run --project backend --no-launch-profile -- import-groups --dry-run
-dotnet run --project backend --no-launch-profile -- import-groups
-dotnet run --project backend --no-launch-profile -- import-memberships --dry-run
-dotnet run --project backend --no-launch-profile -- import-memberships
+export ConnectionStrings__Default="Host=pgsql1.simply.com;Port=5432;Database=bcc_dk_db_OrgDiagram;Username=bcc_dk;Password=...;SSL Mode=VerifyFull;Maximum Pool Size=10"
+export LEGACY_SOURCE="Host=aws-1-eu-north-1.pooler.supabase.com;Port=5432;Database=postgres;Username=postgres.<project-ref>;Password=...;SSL Mode=Require"
+dotnet run --project backend --no-launch-profile -- import-groups --source "$LEGACY_SOURCE" --dry-run
+dotnet run --project backend --no-launch-profile -- import-groups --source "$LEGACY_SOURCE"
+dotnet run --project backend --no-launch-profile -- import-memberships --source "$LEGACY_SOURCE" --dry-run
+dotnet run --project backend --no-launch-profile -- import-memberships --source "$LEGACY_SOURCE"
 ```
 
 ## Authentication and authorization
@@ -280,11 +282,11 @@ Like the import commands, `admins` doesn't start the app and, in Production, doe
 `ConnectionStrings:Default`, and the Core API credentials for `search` and for `add` without `--name`. It never migrates
 the database: with migrations pending (the app applies them at startup) it fails with `migrations_pending`.
 
-Against production (Supabase session pooler, port 5432):
+Against production (Simply.com, see [Database](#database)):
 
 ```bash
 export ASPNETCORE_ENVIRONMENT=Production
-export ConnectionStrings__Default="Host=aws-0-<region>.pooler.supabase.com;Port=5432;Database=postgres;Username=postgres.<project-ref>;Password=...;SSL Mode=Require"
+export ConnectionStrings__Default="Host=pgsql1.simply.com;Port=5432;Database=bcc_dk_db_OrgDiagram;Username=bcc_dk;Password=...;SSL Mode=VerifyFull;Maximum Pool Size=10"
 export CoreApi__ClientId=... CoreApi__ClientSecret=...
 dotnet run --project backend --no-launch-profile -- admins search "Kari Nordmann" --json
 dotnet run --project backend --no-launch-profile -- admins add <UID> --tenant <church ID> --dry-run --json
@@ -380,13 +382,41 @@ attribute) becomes the client method name. Return named types (`TypedResults.Ok(
 
 ### Database
 
-`ConnectionStrings:Default`, an Npgsql connection string. `aspire run` sets it for the local container. Production uses
-Supabase's **session pooler** (port 5432), not the transaction pooler (6543) the Flask backend uses: Marten and Wolverine
-rely on session state (advisory locks).
+`ConnectionStrings:Default`, an Npgsql connection string. `aspire run` sets it for the local container.
 
 ```bash
 dotnet user-secrets --project backend set ConnectionStrings:Default "Host=localhost;Port=5433;Database=org_diagram;Username=org_diagram;Password=org_diagram"
 ```
+
+Production uses the database `bcc_dk_db_OrgDiagram` on Simply.com's shared Postgres 17 server, owned by the user
+`bcc_dk` (moved from Supabase on 2026-12-05):
+
+```
+Host=pgsql1.simply.com;Port=5432;Database=bcc_dk_db_OrgDiagram;Username=bcc_dk;Password=...;SSL Mode=VerifyFull;Maximum Pool Size=10
+```
+
+- Connect directly, never through a transaction-mode pooler: Marten and Wolverine rely on session state (advisory
+  locks).
+- `SSL Mode=VerifyFull`: the server presents a valid `*.simply.com` certificate. `Maximum Pool Size=10`: the server's
+  connection limit is shared by all its databases.
+- `bcc_dk` owns the database and can create schemas, but isn't a superuser and can't create roles or extensions (none
+  are needed).
+- The server's time zone is Europe/Copenhagen. Npgsql reads and writes `timestamptz` in UTC, but `psql` shows local
+  times: `set timezone = 'UTC'` when comparing with other databases.
+- It holds only `public` (EF Core), `marten` and `wolverine`. The Flask backend's `groups` and `group_membership` stayed
+  behind on Supabase, whose project is paused (since 2026-12-05): restore it in the Supabase dashboard to read them.
+
+To copy the database (to a local database, or to another server), dump the three schemas and restore without owners
+and privileges. `pg_dump -n public` also dumps `CREATE SCHEMA public`, which the target already has, so restore from a
+list without it:
+
+```bash
+pg_dump -Fc -n public -n marten -n wolverine -f prod.dump      # with PGHOST etc. of the source
+pg_restore -l prod.dump | grep -v -E ' SCHEMA - public | COMMENT - SCHEMA public |DEFAULT ACL ' > restore.list
+pg_restore --no-owner --no-acl --single-transaction --exit-on-error -L restore.list -d <target database> prod.dump
+```
+
+The dump contains the Data Protection key ring and person UIDs: keep it private and delete it afterwards.
 
 ### BCC Core API
 
@@ -448,7 +478,7 @@ levels):
 | ------------------------------------------------- | ------------------------------------------------------------------------ |
 | `ASPNETCORE_ENVIRONMENT`                          | `Production`                                                             |
 | `ASPNETCORE_FORWARDEDHEADERS_ENABLED`             | `true`: App Service terminates TLS, and the sign-in callback must be https |
-| `ConnectionStrings__Default`                      | Supabase's session pooler (port 5432), see [Database](#database)         |
+| `ConnectionStrings__Default`                      | Postgres on Simply.com, see [Database](#database)                        |
 | `BCC_OAUTH_CLIENT_ID`, `BCC_OAUTH_CLIENT_SECRET`  | the Core API client, see [BCC Core API](#bcc-core-api)                   |
 | `BCC_OIDC_CLIENT_ID`, `BCC_OIDC_CLIENT_SECRET`    | the sign-on client, see [BCC sign-on](#bcc-sign-on)                      |
 | `SCM_DO_BUILD_DURING_DEPLOYMENT`                  | `false`                                                                  |

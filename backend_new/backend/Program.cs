@@ -46,9 +46,9 @@ builder.Services.AddOpenApi(options =>
 });
 
 // One NpgsqlDataSource (connection string "Default") shared by Marten and EF Core, with a "/health" check and tracing.
-// Production connects through Supabase's session pooler (port 5432), not the transaction pooler (6543): Marten and
-// Wolverine rely on session state (advisory locks). Commands are only traced inside another span (a request, a
-// Wolverine message): Wolverine's durability agent polls the database every second.
+// Production connects directly to Postgres on Simply.com, never through a transaction-mode pooler: Marten and Wolverine
+// rely on session state (advisory locks). Commands are only traced inside another span (a request, a Wolverine
+// message): Wolverine's durability agent polls the database every second.
 builder.AddNpgsqlDataSource("Default", configureDataSourceBuilder: dataSource => dataSource.ConfigureTracing(tracing =>
     tracing
         .ConfigureCommandFilter(_ => Activity.Current is not null)

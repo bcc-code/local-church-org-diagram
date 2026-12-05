@@ -13,7 +13,7 @@
 ## Bounded Contexts
 
 ### Org Diagram (this app)
-Owns the **Group** hierarchy and **Membership** records. Source of truth: Postgres hosted on Supabase (`groups`, `group_membership` tables). Responsible for:
+Owns the **Group** hierarchy and **Membership** records. Source of truth: the event store in Postgres hosted on Simply.com (one stream per group, with its membership events; imported from the Flask backend's `groups` and `group_membership` tables on Supabase). Responsible for:
 - Org structure (create/move/query groups)
 - Who belongs to which group, and their title/link within it
 - Rendering the tree (frontend) and reporting (`backend/reports/`)
