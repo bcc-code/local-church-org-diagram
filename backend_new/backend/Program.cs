@@ -7,6 +7,7 @@ using Backend.CoreApi;
 using Backend.Data;
 using Backend.Groups;
 using Backend.LegacyImport;
+using Backend.Reports;
 using JasperFx;
 using JasperFx.CodeGeneration;
 using JasperFx.Resources;
@@ -131,13 +132,15 @@ builder.UseWolverine(options =>
 // which run as Production) code is generated at runtime and schema objects are created/updated on demand.
 var isWritingCode = args.FirstOrDefault() == "codegen";
 // One-off commands run from a checkout against production, without `codegen write`: the legacy import (LegacyImport/),
-// `projections rebuild` (README, "Rebuilding projections") and `admins` (Admins/)
+// `projections rebuild` (README, "Rebuilding projections"), `admins` (Admins/) and `membership-report` (Reports/)
+var isReportCommand = args.FirstOrDefault() == MembershipReportCommand.Name;
 var isOneOffCommand = LegacyImporter.CommandNames.Contains(args.FirstOrDefault() ?? "") ||
-                      args.FirstOrDefault() is "projections" or AdminsCommand.Name;
+                      args.FirstOrDefault() is "projections" or AdminsCommand.Name || isReportCommand;
 var usesPreGeneratedCode = builder.Environment.IsProduction() && !isGeneratingOpenApi && !isWritingCode &&
                            !isOneOffCommand;
-// `admins` prints its result (`--json`) on stdout: console logs go to stderr, warnings and errors only
-if (args.FirstOrDefault() == AdminsCommand.Name)
+// `admins` prints its result (`--json`) on stdout, `membership-report` a summary: console logs go to stderr, warnings
+// and errors only
+if (args.FirstOrDefault() == AdminsCommand.Name || isReportCommand)
 {
     builder.Services.Configure<ConsoleLoggerOptions>(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
     builder.Logging.AddFilter<ConsoleLoggerProvider>(null, LogLevel.Warning);
@@ -146,7 +149,9 @@ if (args.FirstOrDefault() == AdminsCommand.Name)
 builder.Services.CritterStackDefaults(defaults =>
 {
     defaults.Production.GeneratedCodeMode = usesPreGeneratedCode ? TypeLoadMode.Static : TypeLoadMode.Dynamic;
-    defaults.Production.ResourceAutoCreate = usesPreGeneratedCode ? AutoCreate.None : AutoCreate.CreateOrUpdate;
+    // A report only reads: it never changes the production schema, even from a checkout ahead of it
+    defaults.Production.ResourceAutoCreate =
+        usesPreGeneratedCode || isReportCommand ? AutoCreate.None : AutoCreate.CreateOrUpdate;
     defaults.Production.AssertAllPreGeneratedTypesExist = usesPreGeneratedCode;
 
     defaults.Development.GeneratedCodeMode = TypeLoadMode.Dynamic;
@@ -236,7 +241,7 @@ app.MapWolverineEndpoints(options =>
 
 // JasperFx command line: `run` (the default) starts the app; `codegen write` generates the code production loads;
 // import-groups, import-memberships and import-reset import the Flask backend's tables (LegacyImport/); admins manages
-// the Admins table (Admins/)
+// the Admins table (Admins/); membership-report writes the membership report (Reports/)
 if (args.FirstOrDefault() == AdminsCommand.Name)
     AdminsCommand.ReserveStdout();
 return await app.RunJasperFxCommands(args);

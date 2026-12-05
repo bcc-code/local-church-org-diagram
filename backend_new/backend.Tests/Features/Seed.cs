@@ -26,9 +26,11 @@ public static class Seed
             tenantId, sortOrder, Start.AddMinutes(createdAfter));
     }
 
-    public static MembershipImported Member(GroupImported group, Guid personUid, string? title = null, string? link = null) =>
+    /// <summary>A membership; <paramref name="createdAfter"/> (minutes) orders memberships.</summary>
+    public static MembershipImported Member(
+        GroupImported group, Guid personUid, string? title = null, string? link = null, int createdAfter = 0) =>
         new(group.GroupId, Interlocked.Increment(ref _nextLegacyId), group.LegacyId, personUid, title, link,
-            group.TenantId, Start);
+            group.TenantId, Start.AddMinutes(createdAfter));
 
     /// <summary>Starts each group's stream, then appends the memberships, as the import does.</summary>
     public static async Task StoreAsync(this DatabaseBackendFactory factory, params object[] events)

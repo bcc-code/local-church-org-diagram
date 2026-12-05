@@ -6,8 +6,6 @@ using Backend.Tests.Api;
 using Backend.Tests.Auth;
 using Backend.Tests.CoreApi;
 using Backend.Tests.Database;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using Shouldly;
 
 namespace Backend.Tests.Features;
@@ -143,7 +141,7 @@ public class GroupTreeExportDatabaseTests(DatabaseBackendFactory factory)
         response.Content.Headers.ContentDisposition.FileNameStar.ShouldBe("Ungdom.xlsx");
         factory.CoreApi.PersonQueries.Last().FilteredUids().ShouldBe([kari, ola, unknown], ignoreOrder: true);
 
-        var (sheetName, rows) = ReadSheet(await response.Content.ReadAsByteArrayAsync());
+        var (sheetName, rows) = Xlsx.ReadFirstSheet(await response.Content.ReadAsByteArrayAsync());
         sheetName.ShouldBe(ExportWorkbook.SheetName);
         rows.ShouldBe([
             ["Path", "Group name", "Member name", "Title"],
@@ -176,33 +174,5 @@ public class GroupTreeExportDatabaseTests(DatabaseBackendFactory factory)
         var response = await AdminWrites.Client(factory, caller).GetAsync($"/api/groups/{group.GroupId}/export");
 
         response.StatusCode.ShouldBe(expected);
-    }
-
-    /// <summary>The first sheet's name and its rows as text, blank cells as "".</summary>
-    private static (string Name, List<string[]> Rows) ReadSheet(byte[] xlsx)
-    {
-        using var document = SpreadsheetDocument.Open(new MemoryStream(xlsx), isEditable: false);
-        var workbook = document.WorkbookPart!;
-        var sheet = workbook.Workbook.Descendants<Sheet>().First();
-        var part = (WorksheetPart)workbook.GetPartById(sheet.Id!);
-        var shared = workbook.SharedStringTablePart?.SharedStringTable.Elements<SharedStringItem>()
-            .Select(s => s.InnerText).ToList();
-
-        var rows = part.Worksheet.Descendants<Row>().Select(row =>
-        {
-            var cells = new string[4];
-            Array.Fill(cells, "");
-            foreach (var (cell, index) in row.Elements<Cell>().Select((c, i) => (c, i)))
-            {
-                // SpreadCheetah may leave out cell references
-                var column = cell.CellReference?.Value is { } reference ? reference[0] - 'A' : index;
-                cells[column] = cell.DataType?.Value == CellValues.SharedString
-                    ? shared![int.Parse(cell.InnerText)]
-                    : cell.InnerText;
-            }
-
-            return cells;
-        }).ToList();
-        return (sheet.Name!, rows);
     }
 }

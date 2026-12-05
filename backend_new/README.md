@@ -30,6 +30,8 @@ dotnet format                   # CI runs it with --verify-no-changes
   - `Groups/` – group events and projections (`GroupView`, `MembershipView`), see [Groups and memberships](#groups-and-memberships)
   - `LegacyImport/` – CLI commands importing the Flask backend's tables
   - `Admins/` – the `admins` CLI command managing the Admins table, see [Admins](#admins)
+  - `Reports/` – the `membership-report` CLI command, see [Membership report](#membership-report)
+  - `Excel/` – shared SpreadCheetah helpers (a worksheet laid out as a table) for the Excel exports
 - `backend.Tests/` – xUnit + `WebApplicationFactory` tests; `CoreApiStub` stands in for login.bcc.no and the Core API
 
 ## Persistence and messaging
@@ -289,6 +291,47 @@ export CoreApi__ClientId=... CoreApi__ClientSecret=...
 dotnet run --project backend --no-launch-profile -- admins search "Kari Nordmann" --json
 dotnet run --project backend --no-launch-profile -- admins add <UID> --tenant <church ID> --dry-run --json
 dotnet run --project backend --no-launch-profile -- admins add <UID> --tenant <church ID> --json
+```
+
+## Membership report
+
+An Excel file of every person with a membership and the groups they belong to (see the `membership-report` skill in
+`.agents/skills/`). Read-only.
+
+```bash
+dotnet run --project backend -- membership-report [--output <file.xlsx>] [--tenant <church ID>]
+```
+
+- `--output` – the file to write, replaced if it exists (default `membership-report.xlsx` in the current directory).
+  It's written only after everything is loaded, so a failure leaves no file behind.
+- `--tenant` – only that tenant's memberships (default: every tenant).
+
+One sheet, `Memberships`, with a frozen header and an auto filter:
+
+| Column        | Content                                                                                          |
+| ------------- | ------------------------------------------------------------------------------------------------ |
+| `Person UID`  | The BCC person UID                                                                               |
+| `Name`        | Display name from the Core API; `?` when the Core API doesn't know the person                    |
+| `Groups`      | The person's groups joined by `; `, in membership order, each with its title in parentheses when set (`Ledere (Leder)`); a label repeated (same group name and title) is listed once |
+| `Group count` | The number of labels in `Groups` (a number)                                                      |
+
+Rows are sorted by name, case-insensitive by code point (æ, ø and å after z), persons with equal names in membership
+order. Data comes from the `GroupView` and `MembershipView` projections (memberships of a group that no longer exists
+are left out) and names from `IPersonDirectory`, looked up per tenant in batches. Membership order is creation time. A
+failing Core API call fails the report, rather than turning everyone into `?`.
+
+It prints the file's path and the numbers of persons, memberships and unknown persons on stdout; console logs go to
+stderr (warnings and errors only). Exit code 1 when it fails, e.g. without Core API credentials.
+
+Like `admins`, it doesn't start the app and, in Production, doesn't need `codegen write`; it also never creates or
+changes schema objects, even from a checkout ahead of production. It needs `ConnectionStrings:Default` and the Core API
+credentials. Against production, set the environment as for `admins` (Production never reads user secrets):
+
+```bash
+export ASPNETCORE_ENVIRONMENT=Production
+export ConnectionStrings__Default="Host=...;Port=5432;Database=...;Username=...;Password=...;SSL Mode=Require"
+export CoreApi__ClientId=... CoreApi__ClientSecret=...
+dotnet run --project backend --no-launch-profile -- membership-report --output membership-report.xlsx
 ```
 
 ## API

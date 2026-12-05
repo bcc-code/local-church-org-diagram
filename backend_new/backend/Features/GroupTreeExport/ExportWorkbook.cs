@@ -1,18 +1,18 @@
 using System.Text;
 using Microsoft.AspNetCore.WebUtilities;
+using Backend.Excel;
 using SpreadCheetah;
-using SpreadCheetah.Styling;
-using SpreadCheetah.Worksheets;
 
 namespace Backend.Features.GroupTreeExport;
 
 /// <summary>The export as an Excel workbook (SpreadCheetah).</summary>
 public static class ExportWorkbook
 {
-    public const string ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    public const string ContentType = ExcelTable.ContentType;
     public const string SheetName = "Medlemmer";
-    public static readonly string[] Headers = ["Path", "Group name", "Member name", "Title"];
-    private static readonly double[] ColumnWidths = [60, 30, 30, 25];
+
+    private static readonly (string Header, double Width)[] Columns =
+        [("Path", 60), ("Group name", 30), ("Member name", 30), ("Title", 25)];
 
     /// <summary>
     /// Writes the workbook to a response body. SpreadCheetah writes part of it synchronously, which Kestrel refuses, so
@@ -29,20 +29,9 @@ public static class ExportWorkbook
     {
         await using var spreadsheet = await Spreadsheet.CreateNewAsync(stream, cancellationToken: ct);
 
-        var options = new WorksheetOptions
-        {
-            FrozenRows = 1,
-            // Header plus rows, columns A to D
-            AutoFilter = new AutoFilterOptions($"A1:D{rows.Count + 1}"),
-        };
-        for (var i = 0; i < ColumnWidths.Length; i++)
-            options.Column(i + 1).Width = ColumnWidths[i];
-        await spreadsheet.StartWorksheetAsync(SheetName, options, ct);
+        await ExcelTable.StartAsync(spreadsheet, SheetName, Columns, rows.Count, ct);
 
-        var bold = spreadsheet.AddStyle(new Style { Font = { Bold = true } });
-        await spreadsheet.AddRowAsync([.. Headers.Select(h => new StyledCell(h, bold))], ct);
-
-        var cells = new DataCell[Headers.Length];
+        var cells = new DataCell[Columns.Length];
         foreach (var row in rows)
         {
             cells[0] = new DataCell(row.Path);
