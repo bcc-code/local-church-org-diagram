@@ -1,19 +1,24 @@
 <template>
   <Dialog v-model:open="isOpen">
     <DialogContent :class="`max-h-[90svh] bg-neutral-0 border-neutral-200`">
-      <DialogClose
-        as-child
-        class="absolute right-3 top-2"
-      >
-        <Button
-          size="icon"
-          variant="destructive"
-          class="opacity-80 hover:opacity-100"
-        >
-          <CloseIcon class="w-4 h-4" />
-        </Button>
-      </DialogClose>
-      <DialogHeader>
+      <!--
+        One row, so header actions line up with the close button (same height, h-8). Close comes first in the DOM, so
+        it gets the focus when the dialog opens, and is shown last (flex-row-reverse).
+      -->
+      <div class="absolute right-3 top-3 flex flex-row-reverse items-center gap-2">
+        <DialogClose as-child>
+          <Button
+            size="icon"
+            variant="destructive"
+            class="h-8 w-8 opacity-80 hover:opacity-100"
+            :aria-label="TEXTS.CLOSE"
+          >
+            <CloseIcon class="w-4 h-4" />
+          </Button>
+        </DialogClose>
+        <slot name="header-actions" />
+      </div>
+      <DialogHeader :class="$slots['header-actions'] ? 'pr-40' : ''">
         <DialogTitle class="text-heading-lg text-neutral-900">
           {{ title }}
         </DialogTitle>
@@ -40,6 +45,7 @@ import DialogTitle from '@/components/ui/dialog/DialogTitle.vue';
 import DialogDescription from '@/components/ui/dialog/DialogDescription.vue';
 import DialogClose from '@/components/ui/dialog/DialogClose.vue';
 import type { DialogProps } from '@/types';
+import { TEXTS } from '@/constants';
 
 defineProps<DialogProps>();
 

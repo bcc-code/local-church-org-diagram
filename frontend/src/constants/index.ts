@@ -7,6 +7,17 @@ export const TEXTS = {
   NO_MEMBERS: "Ingen medlemmer i denne gruppen.",
   NO_MEMBERS_SHORT: "",
   COULD_NOT_LOAD_MEMBERS: "Kunne ikke laste medlemmer.",
+  CLOSE: "Lukk",
+  EXPORT: "Eksporter",
+  EXPORTING: "Eksporterer...",
+  EXPORT_TITLE: "Last ned gruppen og alle undergrupper som Excel-fil",
+  COULD_NOT_EXPORT: "Kunne ikke eksportere gruppen.",
+  PERSONAL_DATA_WARNING: {
+    TITLE: "Filen inneholder personopplysninger",
+    BODY: "Ifølge GDPR skal personopplysninger bare oppbevares så lenge det er behov for dem. Oppbevar filen sikkert, ikke del den med noen som ikke trenger den, og slett den når du ikke lenger trenger den.",
+    CANCEL: "Avbryt",
+    CONFIRM: "Last ned",
+  },
   ERROR_LOADING_DATA: "Failed to load org data",
   ERROR_D3_NOT_LOADED: "d3-org-chart not loaded",
 } as const;

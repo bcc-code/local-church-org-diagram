@@ -21,22 +21,14 @@ public static class Endpoints
     public static async Task<IReadOnlyList<GroupNode>> Get(
         ClaimsPrincipal user, IQuerySession session, CancellationToken ct)
     {
-        var tenantId = user.GetChurchId()!.Value;
-        var groups = await session.Query<GroupView>().Where(g => g.TenantId == tenantId).ToListAsync(ct);
-        return ToNodes(groups);
+        var tree = await GroupTree.LoadAsync(session, user.GetChurchId()!.Value, ct);
+        return ToNodes(tree.Groups);
     }
 
-    /// <summary>
-    /// By sort order (unset last, like Postgres), then creation. The chart sorts siblings by sort order with a stable
-    /// sort, so this order breaks its ties; the Flask backend broke them by legacy ID, which creation follows.
-    /// </summary>
+    /// <summary>In <see cref="GroupTree.ChartOrder"/>.</summary>
     public static IReadOnlyList<GroupNode> ToNodes(IEnumerable<GroupView> groups) =>
     [
-        .. groups
-            .OrderBy(g => g.SortOrder is null)
-            .ThenBy(g => g.SortOrder)
-            .ThenBy(g => g.CreatedAt)
-            .ThenBy(g => g.Id)
+        .. GroupTree.ChartOrder(groups)
             .Select(g => new GroupNode(g.Id, g.Name, g.ParentId, g.MemberCount, g.SortOrder)),
     ];
 }

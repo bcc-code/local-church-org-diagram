@@ -26,6 +26,7 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <PackageReference Include="SpreadCheetah" Version="1.29.0" />
     <PackageReference Include="WolverineFx.EntityFrameworkCore" Version="6.65.1" />
     <PackageReference Include="WolverineFx.Http.FluentValidation" Version="6.65.1" />
     <PackageReference Include="WolverineFx.Http.Marten" Version="6.65.1" />
