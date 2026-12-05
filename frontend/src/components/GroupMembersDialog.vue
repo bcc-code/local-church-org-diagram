@@ -14,7 +14,7 @@
         class="gap-1.5"
         :disabled="isExporting"
         :title="TEXTS.EXPORT_TITLE"
-        @click="handleExport"
+        @click="personalDataWarning?.open()"
       >
         <DownloadIcon class="w-4 h-4" />
         <span>{{ isExporting ? TEXTS.EXPORTING : TEXTS.EXPORT }}</span>
@@ -64,6 +64,10 @@
     >
       <p>{{ TEXTS.NO_MEMBERS }}</p>
     </div>
+    <PersonalDataWarningDialog
+      ref="personalDataWarning"
+      @confirm="handleExport"
+    />
   </BaseDialog>
 </template>
 
@@ -74,6 +78,7 @@ import Button from '@/components/ui/button/Button.vue';
 import { DownloadIcon } from '@bcc-code/icons-vue';
 import MemberCard from './MemberCard.vue';
 import PersonSearchInput from './PersonSearchInput.vue';
+import PersonalDataWarningDialog from './PersonalDataWarningDialog.vue';
 import { useAsyncData, useApiClient } from '@/composables/useApi';
 import { TEXTS } from '@/constants';
 import type { GroupMember } from '@/types';
@@ -92,6 +97,7 @@ const props = withDefaults(defineProps<Props>(), {
 const { state, execute, isLoading, hasError, hasData } = useAsyncData<GroupMember[]>();
 const { exportGroupTree, fetchGroupMembers, addGroupMember, removeGroupMember, updateMemberTitle, updateMemberLink } = useApiClient();
 const baseDialog = ref<InstanceType<typeof BaseDialog> | null>(null);
+const personalDataWarning = ref<InstanceType<typeof PersonalDataWarningDialog> | null>(null);
 const isExporting = ref(false);
 const exportError = ref<string | null>(null);
 
