@@ -7,6 +7,10 @@ export const TEXTS = {
   NO_MEMBERS: "Ingen medlemmer i denne gruppen.",
   NO_MEMBERS_SHORT: "",
   COULD_NOT_LOAD_MEMBERS: "Kunne ikke laste medlemmer.",
+  EXPORT: "Eksporter",
+  EXPORTING: "Eksporterer...",
+  EXPORT_TITLE: "Last ned gruppen og alle undergrupper som Excel-fil",
+  COULD_NOT_EXPORT: "Kunne ikke eksportere gruppen.",
   ERROR_LOADING_DATA: "Failed to load org data",
   ERROR_D3_NOT_LOADED: "d3-org-chart not loaded",
 } as const;

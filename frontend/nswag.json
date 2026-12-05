@@ -9,6 +9,7 @@
     "openApiToTypeScriptClient": {
       "className": "ApiClient",
       "template": "Fetch",
+      "templateDirectory": "nswag-templates",
       "enumStyle": "StringLiteral",
       "operationGenerationMode": "SingleClientFromOperationId",
       "generateClientClasses": true,

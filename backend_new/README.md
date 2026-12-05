@@ -368,6 +368,24 @@ groups' streams (see [Groups and memberships](#groups-and-memberships)) and answ
   concurrent adds of one person don't both succeed. Reordering checks every group's stream, in one transaction.
 
 
+### Group-tree export
+
+`GET /api/groups/{groupId}/export` (`GroupTreeExport`, operation ID `ExportGroupTree`) downloads the group and all its
+descendants with their members as an Excel file (SpreadCheetah), from the admin UI's group popup.
+
+- **Who:** the group's admins, as for the admin changes (`TenantAdmin` for the group's own tenant); 404
+  `Group not found` for anyone else signed in, and for unknown groups.
+- **File:** `<group name>.xlsx` (characters not allowed in file names replaced by `_`), one sheet `Medlemmer`: a bold,
+  frozen, filterable header row `Path | Group name | Member name | Title`, then one row per membership, and one with a
+  blank member for a group without members. Path is the group names from the exported group down, joined by ` / `.
+  Rows are sorted by path, comparing name by name (case-insensitive, by code point), then by the members' order in the
+  group popup (`MemberOrdering`). Persons the Core API doesn't know are `?`; a Core API failure fails the request.
+- **How:** the tenant's groups are loaded and walked in memory (`Groups/GroupTree`, shared with `/api/tree`), then
+  one `MembershipView` query and the Core API for the names, looked up for the group's tenant
+  (`GetByUidsAsync(tenantId, …)`, which ignores it until there's a Core API client per tenant, issue #61). The workbook is fully written, buffered by
+  `FileBufferingWriteStream` (SpreadCheetah writes partly synchronously, which Kestrel refuses), before the response
+  starts.
+
 ## API client
 
 `dotnet build` writes the OpenAPI document to `openapi/backend.json` (gitignored). `pnpm generate:api` in `frontend/`

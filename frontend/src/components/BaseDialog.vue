@@ -13,7 +13,13 @@
           <CloseIcon class="w-4 h-4" />
         </Button>
       </DialogClose>
-      <DialogHeader>
+      <div
+        v-if="$slots['header-actions']"
+        class="absolute right-14 top-2 flex items-center gap-2"
+      >
+        <slot name="header-actions" />
+      </div>
+      <DialogHeader :class="$slots['header-actions'] ? 'pr-40' : ''">
         <DialogTitle class="text-heading-lg text-neutral-900">
           {{ title }}
         </DialogTitle>

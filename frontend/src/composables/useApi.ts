@@ -2,6 +2,21 @@ import { ref, type Ref } from "vue";
 import { API_CONFIG } from "@/constants";
 import type { AsyncState, ApiError } from "@/types";
 
+// The file name of a Content-Disposition header: filename* (RFC 5987, UTF-8) first, then filename
+export function fileNameFromDisposition(header: string | null): string | null {
+  if (!header) return null;
+  const encoded = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(header);
+  if (encoded) {
+    try {
+      return decodeURIComponent(encoded[1].trim());
+    } catch {
+      // Fall through to filename
+    }
+  }
+  const plain = /filename\s*=\s*("([^"]*)"|[^;]+)/i.exec(header);
+  return plain ? (plain[2] ?? plain[1]).trim() : null;
+}
+
 // Fetch wrapper that handles 401 responses by redirecting to login
 async function fetchWithAuth(
   input: RequestInfo | URL,
@@ -248,7 +263,30 @@ export function useApiClient() {
     return response.json();
   };
 
+  // Downloads the group and its descendants as an Excel file (admins only), named as the server says
+  const exportGroupTree = async (groupId: number | string, fallbackName: string) => {
+    const response = await fetchWithAuth(
+      `${API_CONFIG.BASE_URL}/groups/${groupId}/export`
+    );
+    if (!response.ok) {
+      throw new Error(`Failed to export group: ${response.statusText}`);
+    }
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download =
+      fileNameFromDisposition(response.headers.get("Content-Disposition")) ??
+      `${fallbackName}.xlsx`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    // Later, not right away: some browsers start the download after click() returns
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  };
+
   return {
+    exportGroupTree,
     fetchGroups,
     fetchGroupMembers,
     fetchTitles,

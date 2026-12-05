@@ -4,6 +4,31 @@
     :title="`${groupName}`"
     :description="dialogDescription"
   >
+    <template
+      v-if="adminMode && groupId"
+      #header-actions
+    >
+      <Button
+        variant="outline"
+        size="sm"
+        class="gap-1.5"
+        :disabled="isExporting"
+        :title="TEXTS.EXPORT_TITLE"
+        @click="handleExport"
+      >
+        <DownloadIcon class="w-4 h-4" />
+        <span>{{ isExporting ? TEXTS.EXPORTING : TEXTS.EXPORT }}</span>
+      </Button>
+    </template>
+
+    <div
+      v-if="exportError"
+      class="mb-3 p-3 bg-red-50 border border-red-200 rounded-md"
+    >
+      <p class="text-red-800 text-sm">
+        {{ exportError }}
+      </p>
+    </div>
     <div
       v-if="adminMode"
       class="mb-3"
@@ -45,6 +70,8 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue';
 import BaseDialog from './BaseDialog.vue';
+import Button from '@/components/ui/button/Button.vue';
+import { DownloadIcon } from '@bcc-code/icons-vue';
 import MemberCard from './MemberCard.vue';
 import PersonSearchInput from './PersonSearchInput.vue';
 import { useAsyncData, useApiClient } from '@/composables/useApi';
@@ -63,8 +90,25 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const { state, execute, isLoading, hasError, hasData } = useAsyncData<GroupMember[]>();
-const { fetchGroupMembers, addGroupMember, removeGroupMember, updateMemberTitle, updateMemberLink } = useApiClient();
+const { exportGroupTree, fetchGroupMembers, addGroupMember, removeGroupMember, updateMemberTitle, updateMemberLink } = useApiClient();
 const baseDialog = ref<InstanceType<typeof BaseDialog> | null>(null);
+const isExporting = ref(false);
+const exportError = ref<string | null>(null);
+
+const handleExport = async () => {
+    if (!props.groupId || isExporting.value) return;
+
+    isExporting.value = true;
+    exportError.value = null;
+    try {
+        await exportGroupTree(props.groupId, props.groupName);
+    } catch (error) {
+        console.error('Failed to export group:', error);
+        exportError.value = TEXTS.COULD_NOT_EXPORT;
+    } finally {
+        isExporting.value = false;
+    }
+};
 
 const dialogDescription = computed(() => {
     if (isLoading()) return TEXTS.LOADING_MEMBERS;
@@ -74,6 +118,7 @@ const dialogDescription = computed(() => {
 });
 
 const open = () => {
+    exportError.value = null;
     if (baseDialog.value) {
         baseDialog.value.open();
         if (!hasData() && props.groupId) {

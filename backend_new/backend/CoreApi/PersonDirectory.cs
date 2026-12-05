@@ -17,6 +17,14 @@ public interface IPersonDirectory
     /// </summary>
     Task<IReadOnlyList<PersonSummary>> GetByUidsAsync(IEnumerable<Guid> uids, CancellationToken ct);
 
+    /// <summary>
+    /// <see cref="GetByUidsAsync(IEnumerable{Guid}, CancellationToken)"/> for a tenant (BCC church ID): the tenant the
+    /// caller authorized. The app has one Core API client for now, so the tenant is ignored; with a client per tenant
+    /// (issue #61) this becomes the only lookup by UID.
+    /// </summary>
+    Task<IReadOnlyList<PersonSummary>> GetByUidsAsync(long tenantId, IEnumerable<Guid> uids, CancellationToken ct) =>
+        GetByUidsAsync(uids, ct);
+
     /// <summary>At most <paramref name="limit"/> persons matching <paramref name="text"/> (Core API free-text search).</summary>
     Task<IReadOnlyList<PersonSummary>> SearchAsync(string text, int limit, CancellationToken ct);
 }
