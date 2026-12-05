@@ -99,6 +99,8 @@ public class AppPageTests(AppPageTests.WithIndex factory) : IClassFixture<AppPag
     [InlineData("/", "/login?returnUrl=%2F")]
     [InlineData("/51/admin", "/login?returnUrl=%2F51%2Fadmin")]
     [InlineData("/51/admin?x=1", "/login?returnUrl=%2F51%2Fadmin%3Fx%3D1")]
+    [InlineData("/admin", "/login?returnUrl=%2Fadmin")]
+    [InlineData("/admin/", "/login?returnUrl=%2Fadmin%2F")]
     public async Task SignedOut_RedirectsToSignInAndBack(string url, string location)
     {
         var response = await Anonymous().GetAsync(url);
@@ -156,6 +158,38 @@ public class AppPageTests(AppPageTests.WithIndex factory) : IClassFixture<AppPag
 
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await response.Content.ReadAsStringAsync()).ShouldBe("Unauthorized");
+    }
+
+    public static TheoryData<string, TestUser, string> AdminRedirects => new()
+    {
+        { "/admin", TestUser.LocalAdmin(TestUser.Copenhagen), "/51/admin" },
+        { "/admin/", TestUser.LocalAdmin(TestUser.Copenhagen), "/51/admin" },
+        { "/admin?group=1&x=a%20b", TestUser.Global(TestUser.Copenhagen), "/51/admin?group=1&x=a%20b" },
+        { "/Admin", TestUser.Global(churchId: 1), "/1/admin" },
+        // Not an admin: /51/admin then answers 403 itself
+        { "/admin", TestUser.Member(TestUser.Copenhagen), "/51/admin" },
+    };
+
+    // To the user's own church's admin page, whatever their admin roles
+    [Theory]
+    [MemberData(nameof(AdminRedirects))]
+    public async Task AdminPage_RedirectsToTheUsersChurch(string url, TestUser user, string location)
+    {
+        var response = await factory.CreateClient(user).GetAsync(url);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        response.Headers.Location!.OriginalString.ShouldBe(location);
+    }
+
+    // As the default policy: no church means no tenant, like a non-member
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AdminPage_WithoutAChurchOrMembership_IsForbidden(bool member)
+    {
+        var user = member ? TestUser.Global(churchId: null) : TestUser.NonMember();
+
+        (await factory.CreateClient(user).GetAsync("/admin")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     [Fact]
