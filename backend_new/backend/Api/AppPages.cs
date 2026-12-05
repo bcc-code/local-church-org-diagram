@@ -5,7 +5,8 @@ namespace Backend.Api;
 
 /// <summary>
 /// The SPA's pages, as the Flask backend's index(): signed-out users are sent to /login (and back afterwards), and
-/// /{tenantId}/admin is only for the tenant's admins (<see cref="AuthPolicies.TenantAdmin"/>). The SPA (index.html) is served from the web root; its assets
+/// /{tenantId}/admin is only for the tenant's admins (<see cref="AuthPolicies.TenantAdmin"/>); /admin redirects to the
+/// user's church's. The SPA (index.html) is served from the web root; its assets
 /// are static files.
 /// </summary>
 public static class AppPages
@@ -22,6 +23,14 @@ public static class AppPages
                 await authorization.IsAllowedAsync(context.User, new Tenant(tenantId), AuthPolicies.TenantAdmin)
                     ? Index(context)
                     : Results.Text(Unauthorized, statusCode: StatusCodes.Status403Forbidden))
+            .RequireAuthorization()
+            .ExcludeFromDescription();
+
+        // The user's own church's admin page (also /admin/, as routing ignores a trailing slash), which authorizes
+        // them as above. Signed out, sign-in returns here and then redirects. The default policy requires a church, so
+        // a user without one gets 403 like a non-member.
+        app.MapGet("/admin", (HttpContext context) =>
+                Results.Redirect($"/{context.User.GetChurchId()!.Value}/admin{context.Request.QueryString}"))
             .RequireAuthorization()
             .ExcludeFromDescription();
 

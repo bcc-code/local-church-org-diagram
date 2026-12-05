@@ -134,6 +134,18 @@ public class LocalDevTests(DevelopmentBackendFactory factory) : IClassFixture<De
         response.Headers.Location!.OriginalString.ShouldBe(location);
     }
 
+    // To the dev user's church (51), whose page then goes to the Vite dev server (or 403s without an admin role)
+    [Theory]
+    [InlineData("/admin", "/51/admin")]
+    [InlineData("/admin/?group=1", "/51/admin?group=1")]
+    public async Task Admin_redirects_to_the_dev_users_church(string path, string location)
+    {
+        var response = await Anonymous().GetAsync(path);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        response.Headers.Location!.OriginalString.ShouldBe(location);
+    }
+
     // The admin pages need an Admins row (here there's no database, so no roles), even for the dev user's own church
     [Theory]
     [InlineData("/51/admin")]

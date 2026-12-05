@@ -14,7 +14,7 @@ dotnet format                   # CI runs it with --verify-no-changes
 
 - `apphost/` – Aspire AppHost: Postgres 17 in the persistent container `org-diagram-postgres` (host port 5433, volume
   `org-diagram_postgres_data`, shared by all worktrees), the backend, and the Vite dev server on :5173 with `/api` and
-  `/login` proxied to the backend (`API_PROXY_TARGET`; plain `pnpm dev` still proxies to Flask on :5000)
+  `/login` (and the other sign-in routes and `/admin`) proxied to the backend (`API_PROXY_TARGET`; plain `pnpm dev` still proxies to Flask on :5000)
 - `servicedefaults/` – OpenTelemetry, service discovery, HTTP resilience, `/alive` (Development)
 - `backend/` – ASP.NET Core
   - `GET /up` – liveness, no dependencies
@@ -326,9 +326,13 @@ Group IDs are Guid strings where Flask had integers: the frontend only compares 
 The pages `GET /` and `GET /{tenantId}/admin` (`Api/AppPages`) serve the SPA's `index.html` from the web root to
 signed-in members, as Flask's `index()`: signed-out users are redirected to `/login?returnUrl=<path>`, and
 `/{tenantId}/admin` answers 403 `Unauthorized` unless the user is an admin of that tenant (`TenantAdmin`: a Global
-Admin or its Local Admin; its church's members aren't). In Development, without a built
+Admin or its Local Admin; its church's members aren't). `GET /admin` (or `/admin/`) redirects (302) to the signed-in
+user's church's `/{churchId}/admin`, keeping the query string, which then authorizes them as above; signed out, it goes
+to `/login?returnUrl=/admin` and redirects after sign-in (with local dev sign-in, straight to `/51/admin`). A user
+without a church claim gets 403, as from every page (the default policy requires one). In Development, without a built
 SPA in the web root, they redirect to the same path on the Vite dev server (`Frontend:DevServerUrl`,
-`http://localhost:5173` in `appsettings.Development.json`), which serves the SPA and proxies `/api` and `/login` back.
+`http://localhost:5173` in `appsettings.Development.json`), which serves the SPA and proxies `/api`, `/login` and
+`/admin` back.
 Demo mode (`DEMO_MODE`) isn't ported.
 
 Tests: one file per feature, `backend.Tests/Features/<Feature>Tests.cs` (namespace `Backend.Tests.Features`), with unit
