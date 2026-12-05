@@ -3,18 +3,17 @@
     <DialogContent :class="`max-h-[90svh] bg-neutral-0 border-neutral-200`">
       <!--
         One row, so header actions line up with the close button (same height, h-8). Close comes first in the DOM, so
-        it gets the focus when the dialog opens, and is shown last (flex-row-reverse). It's styled as the BCC design
-        system's dialog close (PrimeVue Dialog's round, transparent, neutral icon button).
+        it gets the focus when the dialog opens, and is shown last (flex-row-reverse).
       -->
       <div class="absolute right-3 top-3 flex flex-row-reverse items-center gap-2">
         <DialogClose as-child>
           <Button
             size="icon"
-            variant="ghost"
-            class="h-8 w-8 rounded-full text-neutral-600 hover:text-neutral-900"
+            variant="destructive"
+            class="h-8 w-8 opacity-80 hover:opacity-100"
             :aria-label="TEXTS.CLOSE"
           >
-            <CloseIcon class="w-5 h-5" />
+            <CloseIcon class="w-4 h-4" />
           </Button>
         </DialogClose>
         <slot name="header-actions" />
