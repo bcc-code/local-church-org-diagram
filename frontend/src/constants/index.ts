@@ -7,6 +7,7 @@ export const TEXTS = {
   NO_MEMBERS: "Ingen medlemmer i denne gruppen.",
   NO_MEMBERS_SHORT: "",
   COULD_NOT_LOAD_MEMBERS: "Kunne ikke laste medlemmer.",
+  CLOSE: "Lukk",
   EXPORT: "Eksporter",
   EXPORTING: "Eksporterer...",
   EXPORT_TITLE: "Last ned gruppen og alle undergrupper som Excel-fil",
